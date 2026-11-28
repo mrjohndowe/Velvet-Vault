@@ -70,23 +70,20 @@ export default function DocsPage() {
 
       <Card className="rise p-6">
         <H2 id="install">1 · Local installation (Node.js — recommended)</H2>
-        <P>Velvet Vault is a fully local web application: <span className={strong}>Next.js (App Router) + PostgreSQL + Drizzle ORM</span>, with FFmpeg/FFprobe as optional local tools. No cloud account, no paid hosting, no telemetry. Download the complete source ZIP from <span className={strong}>Backup & Data → Download project ZIP</span>.</P>
-        <Code>{`1. Install Node.js 20+ and PostgreSQL 14+ (both free, offline installers).
+        <P>Velvet Vault is a fully local web application: <span className={strong}>Next.js (App Router) + SQLite + Drizzle ORM</span>, with FFmpeg/FFprobe as optional local tools. No cloud account, no paid hosting, no telemetry. Download the complete source ZIP from <span className={strong}>Backup & Data → Download project ZIP</span>.</P>
+        <Code>{`1. Install Node.js 22.13 or newer.
 2. Extract velvet-vault-project.zip to a folder, e.g. C:\\velvet-vault
-3. Copy .env.example to .env and set DATABASE_URL, e.g.:
-   DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@127.0.0.1:5432/velvet_vault
-4. Create the database:  createdb velvet_vault   (or via pgAdmin)
-5. In the project folder:
+3. Optionally copy .env.example to .env.local to set SQLITE_PATH or MYSQL_BACKUP_URL.
+4. In the project folder:
    npm install
-   npx drizzle-kit push        # creates all tables & indexes (or run drizzle/0000_*.sql)
    npm run build
    npm start                   # serves http://localhost:3000
-6. Open http://localhost:3000 → Settings → add your media folder as a library root.
-7. Optional: install FFmpeg, add its bin folder to PATH (or set full paths in Settings).`}</Code>
+5. Open http://localhost:3000/vault → Settings → add your media folder as a library root.
+6. Optional: install FFmpeg, add its bin folder to PATH (or set full paths in Settings).`}</Code>
         <P>FFmpeg on Windows: download a build from ffmpeg.org, extract to <span className="font-mono">C:\ffmpeg</span>, then set <span className="font-mono">C:\ffmpeg\bin\ffmpeg.exe</span> and <span className="font-mono">C:\ffmpeg\bin\ffprobe.exe</span> in Settings. Everything except auto-metadata and thumbnail generation works without it.</P>
 
         <H2 id="xampp">2 · Running alongside XAMPP on Windows</H2>
-        <P><span className={strong}>Disclosure:</span> the competition brief requested PHP + MySQL/SQLite under XAMPP. This submission is implemented in Node.js + PostgreSQL because that is the required runtime of the build environment. It remains 100% local and free. To serve it through XAMPP's Apache (so it lives at your familiar localhost address), enable <span className="font-mono">mod_proxy</span>, <span className="font-mono">mod_proxy_http</span> and <span className="font-mono">mod_proxy_wstunnel</span> in <span className="font-mono">httpd.conf</span>, then add:</P>
+        <P><span className={strong}>Disclosure:</span> the competition brief requested PHP + MySQL/SQLite under XAMPP. This app uses Node.js with SQLite and supports optional MySQL backups. It remains 100% local and free. To serve it through XAMPP Apache (so it lives at your familiar localhost address), enable <span className="font-mono">mod_proxy</span>, <span className="font-mono">mod_proxy_http</span> and <span className="font-mono">mod_proxy_wstunnel</span> in <span className="font-mono">httpd.conf</span>, then add:</P>
         <Code>{`# C:\\xampp\\apache\\conf\\extra\\httpd-vhosts.conf
 <VirtualHost *:80>
   ServerName vault.local
@@ -135,7 +132,7 @@ export default function DocsPage() {
 
         <H2 id="trouble">7 · Troubleshooting</H2>
         <Code>{`FFprobe "not found"      → install FFmpeg or set full exe paths in Settings; saving re-tests.
-Cannot connect to DB     → check DATABASE_URL in .env, PostgreSQL service running, port 5432.
+Cannot connect to DB     → check SQLITE_PATH and the database directory permissions.
 Port 3000 in use         → npm start -- -p 3001 (update the Apache proxy target).
 Scan finds nothing       → path must be inside a library root; enable Recursive; check permissions.
 "outside library roots"  → add the folder in Settings (or tick "Trust as library root").

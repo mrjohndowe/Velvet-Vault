@@ -1,6 +1,6 @@
 import { db } from "@/db";
 import { videos, videoTags, tags, categories, collectionVideos } from "@/db/schema";
-import { and, or, ilike, eq, gte, lte, lt, inArray, isNotNull, desc, asc, sql, count, type SQL } from "drizzle-orm";
+import { and, or, like, eq, gte, lte, lt, inArray, isNotNull, desc, asc, sql, count, type SQL } from "drizzle-orm";
 import fs from "fs";
 import path from "path";
 import { requireOwner } from "@/lib/auth";
@@ -21,10 +21,10 @@ export async function GET(req: Request) {
     const conds: SQL[] = [];
     const q = u.get("q")?.trim();
     if (q) {
-      const like = `%${q}%`;
+      const pattern = `%${q}%`;
       const tagHits = await db.select({ id: videoTags.videoId }).from(videoTags)
-        .innerJoin(tags, eq(tags.id, videoTags.tagId)).where(ilike(tags.name, like));
-      const parts = [videos.title, videos.altTitle, videos.fileName, videos.filePath, videos.studio, videos.performers, videos.source, videos.description, videos.privateNotes].map((c) => ilike(c, like));
+        .innerJoin(tags, eq(tags.id, videoTags.tagId)).where(like(tags.name, pattern));
+      const parts = [videos.title, videos.altTitle, videos.fileName, videos.filePath, videos.studio, videos.performers, videos.source, videos.description, videos.privateNotes].map((c) => like(c, pattern));
       if (tagHits.length) parts.push(inArray(videos.id, [...new Set(tagHits.map((t) => t.id))]));
       conds.push(or(...parts)!);
     }

@@ -31,7 +31,7 @@ This setup allows Video Vault to start automatically with Windows and continue r
 | Node.js | Runs the Next.js application |
 | npm | Installs project dependencies |
 | NSSM | Runs the application as a Windows service |
-| PostgreSQL | Application database |
+| SQLite | Primary application database |
 | PowerShell | Runs the installation script |
 
 ### Expected software locations
@@ -40,7 +40,7 @@ The current configuration uses:
 
 | Component | Location |
 |---|---|
-| Project | `D:\scripts\OptionB` |
+| Project | `D:\scripts\Velvet-Vault` |
 | Node.js | `C:\Program Files\nodejs\node.exe` |
 | NSSM | `G:\apps\nssm\win64\nssm.exe` |
 | Service name | `VideoVault` |
@@ -59,7 +59,7 @@ Video Vault uses:
 - Next.js 16
 - React 19
 - Drizzle ORM
-- PostgreSQL
+- SQLite
 - NSSM for Windows service management
 
 The application uses a Next.js `basePath` of `/vault`.
@@ -79,7 +79,7 @@ The Windows service starts the production Next.js server rather than the develop
 Open PowerShell and navigate to the project directory:
 
 ```powershell
-cd D:\scripts\OptionB
+cd D:\scripts\Velvet-Vault
 ```
 
 Verify Node.js:
@@ -95,19 +95,7 @@ Install dependencies:
 npm install
 ```
 
-Verify that PostgreSQL is running:
-
-```powershell
-Test-NetConnection localhost -Port 5432
-```
-
-A successful connection should show:
-
-```text
-TcpTestSucceeded : True
-```
-
-Make sure your database connection settings are configured in the appropriate environment file, such as `.env.local`.
+The app creates the SQLite database and applies migrations on startup. Set SQLITE_PATH in .env.local to override data/velvet-vault.sqlite. Set MYSQL_BACKUP_URL for optional backups with npm run db:backup.
 
 **Important:** Do not commit database passwords or other secrets to source control.
 
@@ -118,7 +106,7 @@ Make sure your database connection settings are configured in the appropriate en
 The service runs the production build. Build the application before installing or starting the service.
 
 ```powershell
-cd D:\scripts\OptionB
+cd D:\scripts\Velvet-Vault
 npm run build -- --webpack
 ```
 
@@ -147,7 +135,7 @@ Run PowerShell as Administrator.
 Navigate to the project directory:
 
 ```powershell
-cd D:\scripts\OptionB
+cd D:\scripts\Velvet-Vault
 ```
 
 Run the installer:
@@ -229,7 +217,7 @@ All service management commands should be run from an elevated PowerShell window
 Navigate to the project directory:
 
 ```powershell
-cd D:\scripts\OptionB
+cd D:\scripts\Velvet-Vault
 ```
 
 ### Check service status
@@ -382,7 +370,7 @@ Common causes include:
 If the installer reports that the production build is missing, execute:
 
 ```powershell
-cd D:\scripts\OptionB
+cd D:\scripts\Velvet-Vault
 npm install
 npm run build -- --webpack
 ```
@@ -418,15 +406,7 @@ Replace `<PROCESS_ID>` with the actual process ID.
 
 ### 4. Database connection fails
 
-Verify PostgreSQL:
-
-```powershell
-Test-NetConnection localhost -Port 5432
-```
-
-Check your database environment configuration.
-
-Also verify that the Windows service account can read the necessary environment files and access the database.
+Check that the service account can write to the SQLite database and its parent directory. Check SQLITE_PATH in .env.local and the service working directory.
 
 ### 5. Service account login failure
 
@@ -489,7 +469,7 @@ Remember that the application uses `/vault` as its base path.
 To remove the Windows service:
 
 ```powershell
-cd D:\scripts\OptionB
+cd D:\scripts\Velvet-Vault
 
 .\Install-VideoVaultService.ps1 -Action Uninstall
 ```
@@ -500,7 +480,7 @@ It does not necessarily remove:
 
 - The Video Vault project.
 - Node.js.
-- PostgreSQL.
+- SQLite.
 - Your database.
 - Application environment files.
 - The logs stored under `C:\ProgramData\VideoVault`.
@@ -534,7 +514,7 @@ Back up any important logs or configuration before manually deleting application
 | Build | `npm run build` |
 | Check port | `Test-NetConnection localhost -Port 3000` |
 
-**Project:** `D:\scripts\OptionB`  
+**Project:** `D:\scripts\Velvet-Vault`  
 **Service:** `VideoVault`  
 **Application:** `http://127.0.0.1:3000/vault`  
 **Logs:** `C:\ProgramData\VideoVault\logs`

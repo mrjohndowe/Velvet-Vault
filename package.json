@@ -1,28 +1,35 @@
 {
-  "name": "nextjs-postgresql-template",
+  "name": "velvet-vault",
   "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:backup": "node scripts/mysql-backup.mjs save",
+    "db:restore-backup": "node scripts/mysql-backup.mjs restore"
   },
   "dependencies": {
+    "@next/env": "16.2.6",
     "@types/archiver": "^8.0.0",
     "archiver": "^8.0.0",
+    "better-sqlite3": "^13.0.3",
     "dotenv": "17.3.1",
     "drizzle-orm": "0.45.2",
     "lucide-react": "^1.63.0",
+    "mysql2": "^3.24.6",
     "next": "16.2.6",
-    "pg": "8.20.0",
     "react": "19.2.6",
     "react-dom": "19.2.6"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.1.17",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "22.19.15",
-    "@types/pg": "8.18.0",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "drizzle-kit": "0.31.10",
@@ -37,6 +44,7 @@
     "esbuild@0.25.12": true,
     "esbuild@0.28.2": true,
     "sharp@0.34.5": true,
-    "unrs-resolver@1.12.2": true
+    "unrs-resolver@1.12.2": true,
+    "better-sqlite3": true
   }
 }

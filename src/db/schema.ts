@@ -1,32 +1,32 @@
 import {
-  pgTable, serial, text, integer, bigint, real, boolean, timestamp, jsonb,
+  sqliteTable, text, integer, real,
   primaryKey, index, uniqueIndex,
-} from "drizzle-orm/pg-core";
+} from "drizzle-orm/sqlite-core";
 
-export const categories = pgTable("categories", {
-  id: serial("id").primaryKey(),
+export const categories = sqliteTable("categories", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
   parentId: integer("parent_id"),
 });
 
-export const videos = pgTable("videos", {
-  id: serial("id").primaryKey(),
+export const videos = sqliteTable("videos", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   title: text("title").notNull(),
   altTitle: text("alt_title"),
   fileName: text("file_name").notNull(),
   filePath: text("file_path").notNull(),
   fileExt: text("file_ext").notNull(),
   format: text("format"),
-  sizeBytes: bigint("size_bytes", { mode: "number" }).notNull().default(0),
+  sizeBytes: integer("size_bytes").notNull().default(0),
   durationSec: real("duration_sec"),
   width: integer("width"),
   height: integer("height"),
   fps: real("fps"),
   codec: text("codec"),
-  dateAdded: timestamp("date_added", { withTimezone: true }).notNull().defaultNow(),
-  recordedAt: timestamp("recorded_at", { withTimezone: true }),
-  fileModifiedAt: timestamp("file_modified_at", { withTimezone: true }),
-  lastMetaCheck: timestamp("last_meta_check", { withTimezone: true }),
+  dateAdded: integer("date_added", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+  recordedAt: integer("recorded_at", { mode: "timestamp_ms" }),
+  fileModifiedAt: integer("file_modified_at", { mode: "timestamp_ms" }),
+  lastMetaCheck: integer("last_meta_check", { mode: "timestamp_ms" }),
   categoryId: integer("category_id").references(() => categories.id, { onDelete: "set null" }),
   studio: text("studio"),
   performers: text("performers"),
@@ -35,13 +35,13 @@ export const videos = pgTable("videos", {
   review: text("review"),
   description: text("description"),
   privateNotes: text("private_notes"),
-  favorite: boolean("favorite").notNull().default(false),
-  bookmarked: boolean("bookmarked").notNull().default(false),
+  favorite: integer("favorite", { mode: "boolean" }).notNull().default(false),
+  bookmarked: integer("bookmarked", { mode: "boolean" }).notNull().default(false),
   watchStatus: text("watch_status").notNull().default("unwatched"),
-  lastWatchedAt: timestamp("last_watched_at", { withTimezone: true }),
+  lastWatchedAt: integer("last_watched_at", { mode: "timestamp_ms" }),
   watchCount: integer("watch_count").notNull().default(0),
   progressSec: real("progress_sec").notNull().default(0),
-  missing: boolean("missing").notNull().default(false),
+  missing: integer("missing", { mode: "boolean" }).notNull().default(false),
   hash: text("hash"),
   privacy: text("privacy").notNull().default("standard"),
   contentWarnings: text("content_warnings"),
@@ -59,40 +59,40 @@ export const videos = pgTable("videos", {
   index("videos_missing_idx").on(t.missing),
 ]);
 
-export const tags = pgTable("tags", {
-  id: serial("id").primaryKey(),
+export const tags = sqliteTable("tags", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
 }, (t) => [uniqueIndex("tags_name_uq").on(t.name)]);
 
-export const videoTags = pgTable("video_tags", {
+export const videoTags = sqliteTable("video_tags", {
   videoId: integer("video_id").notNull().references(() => videos.id, { onDelete: "cascade" }),
   tagId: integer("tag_id").notNull().references(() => tags.id, { onDelete: "cascade" }),
 }, (t) => [primaryKey({ columns: [t.videoId, t.tagId] })]);
 
-export const collections = pgTable("collections", {
-  id: serial("id").primaryKey(),
+export const collections = sqliteTable("collections", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
   description: text("description"),
   kind: text("kind").notNull().default("collection"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
 });
 
-export const collectionVideos = pgTable("collection_videos", {
+export const collectionVideos = sqliteTable("collection_videos", {
   collectionId: integer("collection_id").notNull().references(() => collections.id, { onDelete: "cascade" }),
   videoId: integer("video_id").notNull().references(() => videos.id, { onDelete: "cascade" }),
   position: integer("position").notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.collectionId, t.videoId] })]);
 
-export const settings = pgTable("settings", {
+export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),
-  value: jsonb("value").notNull(),
+  value: text("value", { mode: "json" }).notNull(),
 });
 
-export const auditLog = pgTable("audit_log", {
-  id: serial("id").primaryKey(),
-  ts: timestamp("ts", { withTimezone: true }).notNull().defaultNow(),
+export const auditLog = sqliteTable("audit_log", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  ts: integer("ts", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
   event: text("event").notNull(),
-  detail: jsonb("detail"),
+  detail: text("detail", { mode: "json" }),
 }, (t) => [index("audit_ts_idx").on(t.ts)]);
 
 export type Video = typeof videos.$inferSelect;

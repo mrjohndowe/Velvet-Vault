@@ -5,11 +5,7 @@ consensually produced adult media featuring adults (18+). Catalog, scan, search,
 organize, deduplicate and privately share your existing video files — **nothing is uploaded,
 tracked, or sent to any external service, and original files are never moved, renamed or deleted.**
 
-> **Runtime disclosure (competition §13):** the brief requested PHP + MySQL/SQLite on XAMPP.
-> This submission is implemented in **Node.js (Next.js App Router) + PostgreSQL + Drizzle ORM**
-> because that is the mandated runtime of the build environment. It is still 100% local, free,
-> and can be served through XAMPP's Apache via reverse proxy (recipe below). The §19 share-code
-> storage requirement is implemented exactly as specified using the **JSON file option**.
+Velvet Vault uses Next.js and Drizzle ORM with SQLite as its primary database. MySQL or MariaDB can store optional snapshots. XAMPP Apache can serve the app through a reverse proxy.
 
 ## Feature highlights
 
@@ -36,17 +32,16 @@ tracked, or sent to any external service, and original files are never moved, re
 
 ## Install (local, no cloud)
 
-1. Install **Node.js 20+** and **PostgreSQL 14+**.
+1. Install **Node.js 22.13+**.
 2. Extract this ZIP (e.g. `C:\velvet-vault`).
-3. `copy .env.example .env` and set `DATABASE_URL` (no credentials are shipped).
-4. Create the database, then in the project folder:
+3. `copy .env.example .env` if you want to customize the SQLite file path.
+4. Install, build and start the app. SQLite initializes automatically.
    ```
    npm install
-   npx drizzle-kit push      # or run the SQL in drizzle/0000_*.sql
    npm run build -- --webpack
    npm start -- --hostname 127.0.0.1 --port 3000 
    ```
-5. Open **http://localhost:3000** → Settings → add your media folder as a **library root**.
+5. Open **http://localhost:3000/vault** → Settings → add your media folder as a **library root**.
 6. Optional: install **FFmpeg/FFprobe** (ffmpeg.org). On Windows set full paths like
    `C:\ffmpeg\bin\ffmpeg.exe` in Settings, or add the bin folder to PATH.
 
@@ -65,13 +60,16 @@ Enable `mod_proxy`, `mod_proxy_http` in `C:\xampp\apache\conf\httpd.conf`, then 
 ```
 
 Map `127.0.0.1 vault.local` in your hosts file, start `npm start` and Apache, browse
-`http://vault.local`. Use HTTPS (Apache TLS) when sharing beyond localhost.
+`http://vault.local/vault`. Use HTTPS (Apache TLS) when sharing beyond localhost.
 
 ## Backup & restore
 
 - **Backup & Data → Download backup**: one JSON with all tables + share verifiers/redemption state.
 - **Restore from file…**: replaces current data (media files untouched); redeemed codes stay redeemed.
 - CSV export/import for spreadsheets; interrupted imports are resumed by re-running (paths dedupe).
+
+- Set MYSQL_BACKUP_URL in .env.local with access to a dedicated MySQL or MariaDB database. Run npm run db:backup to save a consistent SQLite snapshot. Run npm run db:restore-backup -- data/recovered.sqlite to recover the newest snapshot into a new file. Set SQLITE_PATH to that file and restart the app when ready.
+- MySQL snapshots include the SQLite database and audit history. Keep data/shares.json, data/.secret, thumbnails and original media backed up separately. Keep the backup database private.
 
 ## Sample dataset
 

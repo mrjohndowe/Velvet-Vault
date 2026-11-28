@@ -9,11 +9,11 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const denied = await requireOwner(); if (denied) return denied;
   try {
-    const cats = await db.select({ id: categories.id, name: categories.name, parentId: categories.parentId, n: sql<number>`count(${videos.id})::int` })
+    const cats = await db.select({ id: categories.id, name: categories.name, parentId: categories.parentId, n: sql<number>`count(${videos.id})` })
       .from(categories).leftJoin(videos, eq(videos.categoryId, categories.id)).groupBy(categories.id).orderBy(categories.name);
-    const tgs = await db.select({ id: tags.id, name: tags.name, n: sql<number>`count(${videoTags.videoId})::int` })
+    const tgs = await db.select({ id: tags.id, name: tags.name, n: sql<number>`count(${videoTags.videoId})` })
       .from(tags).leftJoin(videoTags, eq(videoTags.tagId, tags.id)).groupBy(tags.id).orderBy(tags.name);
-    const cols = await db.select({ id: collections.id, name: collections.name, description: collections.description, kind: collections.kind, createdAt: collections.createdAt, n: sql<number>`count(${collectionVideos.videoId})::int` })
+    const cols = await db.select({ id: collections.id, name: collections.name, description: collections.description, kind: collections.kind, createdAt: collections.createdAt, n: sql<number>`count(${collectionVideos.videoId})` })
       .from(collections).leftJoin(collectionVideos, eq(collectionVideos.collectionId, collections.id)).groupBy(collections.id).orderBy(collections.name);
     return ok({ categories: cats, tags: tgs, collections: cols });
   } catch (e) { return fail(errMsg(e), 500); }
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
       const vids = Array.isArray(b.videoIds) ? (b.videoIds as number[]).map(Number).filter((n) => n > 0) : [];
       if (!vids.length) return fail("No videos given.");
       if (type === "collection-add") {
-        const [{ m }] = await db.select({ m: sql<number>`coalesce(max(${collectionVideos.position}),0)::int` }).from(collectionVideos).where(eq(collectionVideos.collectionId, cid));
+        const [{ m }] = await db.select({ m: sql<number>`coalesce(max(${collectionVideos.position}),0)` }).from(collectionVideos).where(eq(collectionVideos.collectionId, cid));
         let pos = m;
         for (const vid of vids) await db.insert(collectionVideos).values({ collectionId: cid, videoId: vid, position: ++pos }).onConflictDoNothing();
       } else {

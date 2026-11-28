@@ -1,6 +1,6 @@
 import { db } from "@/db";
 import { videos, categories, tags, videoTags, collections, collectionVideos, settings, auditLog } from "@/db/schema";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import path from "path";
 import { PassThrough } from "stream";
 import { Readable } from "stream";
@@ -70,8 +70,9 @@ export async function GET(req: Request) {
       archive.pipe(pass);
       archive.glob("**/*", {
         cwd: root, dot: true,
-        ignore: ["node_modules/**", ".next/**", ".git/**", "data/**", ".env", "*.log", "*.tsbuildinfo", "package-lock.json"],
+        ignore: ["node_modules/**", ".next/**", ".git/**", "data/**", ".env", ".env.*", "*.log", "*.tsbuildinfo", "package-lock.json"],
       });
+      archive.file(path.join(root, ".env.example"), { name: ".env.example" });
       void archive.finalize();
       return new Response(Readable.toWeb(pass) as ReadableStream, {
         headers: { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="velvet-vault-project-${stamp}.zip"`, "Cache-Control": "private, no-store" },
@@ -101,20 +102,17 @@ export async function POST(req: Request) {
         return o;
       });
       const reviveCols = (t.collections as Record<string, unknown>[]).map((r) => ({ ...r, createdAt: r.createdAt ? new Date(String(r.createdAt)) : new Date() }));
-      await db.transaction(async (tx) => {
-        await tx.delete(collectionVideos); await tx.delete(videoTags); await tx.delete(videos);
-        await tx.delete(collections); await tx.delete(tags); await tx.delete(categories); await tx.delete(settings);
-        if ((t.categories as unknown[]).length) await tx.insert(categories).values(t.categories as (typeof categories.$inferInsert)[]);
-        if ((t.tags as unknown[]).length) await tx.insert(tags).values(t.tags as (typeof tags.$inferInsert)[]);
-        if (reviveVideos.length) await tx.insert(videos).values(reviveVideos as (typeof videos.$inferInsert)[]);
-        if (reviveCols.length) await tx.insert(collections).values(reviveCols as (typeof collections.$inferInsert)[]);
-        if ((t.videoTags as unknown[]).length) await tx.insert(videoTags).values(t.videoTags as (typeof videoTags.$inferInsert)[]);
-        if ((t.collectionVideos as unknown[]).length) await tx.insert(collectionVideos).values(t.collectionVideos as (typeof collectionVideos.$inferInsert)[]);
-        if ((t.settings as unknown[]).length) await tx.insert(settings).values(t.settings as (typeof settings.$inferInsert)[]);
+      db.transaction((tx) => {
+        tx.delete(collectionVideos).run(); tx.delete(videoTags).run(); tx.delete(videos).run();
+        tx.delete(collections).run(); tx.delete(tags).run(); tx.delete(categories).run(); tx.delete(settings).run();
+        for (const row of t.categories as (typeof categories.$inferInsert)[]) tx.insert(categories).values(row).run();
+        for (const row of t.tags as (typeof tags.$inferInsert)[]) tx.insert(tags).values(row).run();
+        for (const row of reviveVideos as (typeof videos.$inferInsert)[]) tx.insert(videos).values(row).run();
+        for (const row of reviveCols as (typeof collections.$inferInsert)[]) tx.insert(collections).values(row).run();
+        for (const row of t.videoTags as (typeof videoTags.$inferInsert)[]) tx.insert(videoTags).values(row).run();
+        for (const row of t.collectionVideos as (typeof collectionVideos.$inferInsert)[]) tx.insert(collectionVideos).values(row).run();
+        for (const row of t.settings as (typeof settings.$inferInsert)[]) tx.insert(settings).values(row).run();
       });
-      for (const tbl of ["videos", "categories", "tags", "collections"]) {
-        await db.execute(sql.raw(`select setval(pg_get_serial_sequence('${tbl}','id'), coalesce((select max(id) from ${tbl}),0)+1, false)`));
-      }
       if (data.shares) await replaceStoreRaw(data.shares);
       await audit("backup.restored", { videos: reviveVideos.length });
       return ok({ restored: true, videos: reviveVideos.length });

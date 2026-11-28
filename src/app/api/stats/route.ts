@@ -14,21 +14,21 @@ export async function GET() {
   const denied = await requireOwner(); if (denied) return denied;
   try {
     const [totals] = await db.select({
-      total: sql<number>`count(*)::int`,
+      total: sql<number>`count(*)`,
       size: sql<string>`coalesce(sum(${videos.sizeBytes}),0)`,
       duration: sql<string>`coalesce(sum(${videos.durationSec}),0)`,
-      watched: sql<number>`count(*) filter (where ${videos.watchStatus}='watched')::int`,
-      partial: sql<number>`count(*) filter (where ${videos.watchStatus}='partial')::int`,
-      unwatched: sql<number>`count(*) filter (where ${videos.watchStatus}='unwatched')::int`,
-      favorites: sql<number>`count(*) filter (where ${videos.favorite})::int`,
-      bookmarks: sql<number>`count(*) filter (where ${videos.bookmarked})::int`,
-      missing: sql<number>`count(*) filter (where ${videos.missing})::int`,
+      watched: sql<number>`count(*) filter (where ${videos.watchStatus}='watched')`,
+      partial: sql<number>`count(*) filter (where ${videos.watchStatus}='partial')`,
+      unwatched: sql<number>`count(*) filter (where ${videos.watchStatus}='unwatched')`,
+      favorites: sql<number>`count(*) filter (where ${videos.favorite})`,
+      bookmarks: sql<number>`count(*) filter (where ${videos.bookmarked})`,
+      missing: sql<number>`count(*) filter (where ${videos.missing})`,
     }).from(videos);
     const dupGroups = await duplicateGroups();
     const dupIds = new Set(dupGroups.flatMap((g) => g.videos.map((v) => v.id)));
-    const byCat = await db.select({ id: categories.id, name: categories.name, n: sql<number>`count(${videos.id})::int`, size: sql<string>`coalesce(sum(${videos.sizeBytes}),0)` })
+    const byCat = await db.select({ id: categories.id, name: categories.name, n: sql<number>`count(${videos.id})`, size: sql<string>`coalesce(sum(${videos.sizeBytes}),0)` })
       .from(categories).leftJoin(videos, eq(videos.categoryId, categories.id)).groupBy(categories.id, categories.name).orderBy(sql`count(${videos.id}) desc`);
-    const byFormat = await db.select({ ext: videos.fileExt, n: sql<number>`count(*)::int`, size: sql<string>`coalesce(sum(${videos.sizeBytes}),0)` })
+    const byFormat = await db.select({ ext: videos.fileExt, n: sql<number>`count(*)`, size: sql<string>`coalesce(sum(${videos.sizeBytes}),0)` })
       .from(videos).groupBy(videos.fileExt).orderBy(sql`count(*) desc`);
     const allPaths = await db.select({ p: videos.filePath, size: videos.sizeBytes }).from(videos);
     const folderMap = new Map<string, { n: number; size: number }>();
