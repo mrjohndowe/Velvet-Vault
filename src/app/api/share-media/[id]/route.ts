@@ -7,7 +7,7 @@ import { SHARE_COOKIE } from "@/lib/auth";
 import { checkSession, touchSession } from "@/lib/shares";
 import { getSettings } from "@/lib/settings";
 import { isWithinRoots } from "@/lib/paths";
-import { streamFile } from "@/lib/stream";
+import { servePlayback } from "@/lib/playback";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,7 @@ async function handle(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const s = await getSettings();
   if (!isWithinRoots(rows[0].filePath, s.libraryRoots)) return fail("Media unavailable.", 403);
   await touchSession(sid!);
-  return streamFile(req, rows[0].filePath);
+  return servePlayback(req, rows[0].filePath, s.ffmpegPath);
 }
 export const GET = handle;
 export const HEAD = handle;

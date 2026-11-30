@@ -5,7 +5,7 @@ import { requireOwner } from "@/lib/auth";
 import { fail } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
 import { isWithinRoots } from "@/lib/paths";
-import { streamFile } from "@/lib/stream";
+import { servePlayback } from "@/lib/playback";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +20,7 @@ async function handle(req: Request, ctx: { params: Promise<{ id: string }> }) {
   if (!isWithinRoots(rows[0].filePath, s.libraryRoots)) {
     return fail("This file is outside the configured library roots.", 403);
   }
-  return streamFile(req, rows[0].filePath);
+  return servePlayback(req, rows[0].filePath, s.ffmpegPath);
 }
 export const GET = handle;
 export const HEAD = handle;

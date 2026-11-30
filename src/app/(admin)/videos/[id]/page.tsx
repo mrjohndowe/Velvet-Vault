@@ -99,7 +99,7 @@ export default function VideoDetailPage() {
 
   const onOpen = async () => { const err = await openExternal(v.id); if (err) toast(err, "err"); else toast("Asked the OS to open the file in its default player.", "info"); };
 
-  const canPlay = present && !v.missing && v.playable;
+  const canPlay = present && !v.missing;
 
   return (
     <>

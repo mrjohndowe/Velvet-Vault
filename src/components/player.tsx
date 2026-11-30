@@ -21,7 +21,42 @@ export function MediaPlayer({ src, poster, durationHint, initialSec = 0, restric
   const [dur, setDur] = useState<number | null>(durationHint ?? null);
   const [rate, setRate] = useState(1);
   const [error, setError] = useState<string | null>(null);
+  const [playbackSrc, setPlaybackSrc] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [resumeOffer, setResumeOffer] = useState(initialSec > 10);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    const prepare = async () => {
+      try {
+        const url = new URL(src, window.location.href);
+        url.searchParams.set("playback", "prepare");
+        const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
+        if (response.status === 202) {
+          timer = setTimeout(prepare, 2500);
+          return;
+        }
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "The video could not be prepared.");
+        if (result.original) {
+          setPlaybackSrc(src);
+        } else if (result.version) {
+          url.searchParams.set("playback", "compatible");
+          url.searchParams.set("version", result.version);
+          setPlaybackSrc(url.href);
+        } else {
+          throw new Error("The video could not be prepared.");
+        }
+      } catch (cause) {
+        if (!controller.signal.aborted) {
+          setError(cause instanceof Error ? cause.message : "The video could not be prepared.");
+        }
+      }
+    };
+    void prepare();
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [src, attempt]);
 
   useEffect(() => {
     const el = ref.current;
@@ -50,7 +85,7 @@ export function MediaPlayer({ src, poster, durationHint, initialSec = 0, restric
     };
     const onEnd = () => { endedRef.current = true; onEnded?.(); };
     const onErr = () => {
-      setError("Playback failed. The file may be missing, in an unsupported codec, or your access may have expired or been revoked.");
+      setError("Playback stopped. Your connection or viewing access may have changed. Retry playback to reconnect.");
       onAccessError?.("Playback stopped — access may have expired or been revoked.");
     };
     el.addEventListener("loadedmetadata", onMeta);
@@ -69,7 +104,7 @@ export function MediaPlayer({ src, poster, durationHint, initialSec = 0, restric
       el.removeEventListener("ended", onEnd);
       el.removeEventListener("error", onErr);
     };
-  }, [restrictions.allowSeek, restrictions.allowPause, restrictions.allowSpeed, onProgress, onEnded, onAccessError]);
+  }, [playbackSrc, attempt, restrictions.allowSeek, restrictions.allowPause, restrictions.allowSpeed, onProgress, onEnded, onAccessError]);
 
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-black shadow-lg">
@@ -77,21 +112,35 @@ export function MediaPlayer({ src, poster, durationHint, initialSec = 0, restric
         <div className="flex aspect-video flex-col items-center justify-center gap-3 p-6 text-center">
           <FileWarning size={30} className="text-err" />
           <p className="max-w-md text-sm text-white/80">{error}</p>
+          <Button variant="outline" onClick={() => {
+            setError(null);
+            setPlaybackSrc(null);
+            endedRef.current = false;
+            lastTime.current = 0;
+            lastSent.current = 0;
+            setCur(0);
+            setRate(1);
+            setAttempt((previous) => previous + 1);
+          }}>Retry playback</Button>
         </div>
-      ) : (
-        <video ref={ref} src={src} poster={poster} controls playsInline preload="metadata"
+      ) : playbackSrc ? (
+        <video ref={ref} src={playbackSrc} poster={poster} controls playsInline preload="metadata"
           controlsList={restrictions.disableDownload ? "nodownload noremoteplayback" : undefined}
           disablePictureInPicture={restrictions.disableDownload}
           onContextMenu={(e) => { if (restrictions.disableDownload) e.preventDefault(); }}
           aria-label={`Video player: ${title}`}
           className="aspect-video w-full bg-black" />
+      ) : (
+        <div className="flex aspect-video items-center justify-center p-6 text-center text-sm text-white/80" role="status">
+          Preparing video for playback. The first time may take a while.
+        </div>
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-surface px-3.5 py-2.5 text-xs">
         <span className="font-mono font-semibold tabular-nums">
           {fmtDur(cur)} <span className="text-mut">/ {fmtDur(dur)}</span>
         </span>
         <span className="flex items-center gap-1 text-mut"><TimerReset size={12} /> {dur != null ? `${fmtDur(Math.max(0, dur - cur))} left` : "—"}</span>
-        {resumeOffer && initialSec > 10 && (
+        {playbackSrc && !error && resumeOffer && initialSec > 10 && (
           <button className="font-semibold text-amber hover:underline" onClick={() => { if (ref.current) ref.current.currentTime = initialSec; setResumeOffer(false); }}>
             Resume at {fmtDur(initialSec)}
           </button>
@@ -127,7 +176,7 @@ export function UnsupportedFormat({ ext, missing, onOpen }: { ext: string; missi
       ) : (
         <>
           <p className="text-sm font-bold">.{ext.toUpperCase()} is not natively playable in browsers</p>
-          <p className="max-w-md text-xs leading-relaxed text-mut">Browsers reliably play MP4 (H.264/AAC), WebM and most M4V/MOV files. Open this file in your operating system's default player instead.</p>
+          <p className="max-w-md text-xs leading-relaxed text-mut">Browsers reliably play MP4 (H.264/AAC), WebM and most M4V/MOV files. Open this file in your operating system&apos;s default player instead.</p>
         </>
       )}
       {!missing && <Button variant="outline" onClick={onOpen}><ExternalLink size={14} /> Open in system player</Button>}

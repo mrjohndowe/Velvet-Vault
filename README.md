@@ -42,8 +42,11 @@ Velvet Vault uses Next.js and Drizzle ORM with SQLite as its primary database. M
    npm start -- --hostname 127.0.0.1 --port 3000 
    ```
 5. Open **http://localhost:3000/vault** → Settings → add your media folder as a **library root**.
-6. Optional: install **FFmpeg/FFprobe** (ffmpeg.org). On Windows set full paths like
-   `C:\ffmpeg\bin\ffmpeg.exe` in Settings, or add the bin folder to PATH.
+6. Install **FFmpeg** with H.264 (libx264) and AAC encoding for compatible browser playback.
+   On Windows set its full path in Settings, such as `C:\ffmpeg\bin\ffmpeg.exe`, or add the
+   bin folder to the Vault service's PATH. FFprobe is optional and supplies library metadata.
+   The first play prepares an MP4 under `data/playback/`. Later plays reuse that copy until
+   the source changes. Allow space for these copies and time for the first encode.
 
 ## XAMPP on Windows (Apache reverse proxy)
 
